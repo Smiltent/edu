@@ -393,7 +393,11 @@ form, select{
     line-height: 1;
 }
 
-.lesson-cell.now,
+.lesson-cell.now {
+    outline: 1px solid var(--inv, var(--green));
+    outline-offset: -1px;
+}
+
 .lesson-cell.next {
     outline: 2px solid color-mix(in srgb, var(--green) 70%, #8b9488);
     outline-offset: -1px;
@@ -415,7 +419,6 @@ form, select{
     }
 }
 
-/* pwa.js puts .offline on the body whenever the connection drops */
 .offlineOnly {
     display: none;
 }
@@ -493,6 +496,19 @@ body.offline .offlineOnly {
 
 .timeIndex {
     color: var(--subtext3);
+}
+
+.timeBreak {
+    color: var(--subtext3);
+}
+
+.announcement {
+    background-color: #e5c890;
+    color: var(--bg);
+
+    font-weight: 800;
+    margin: 1rem -1rem;
+    padding: 0.5rem 1rem;
 }
 
 .timeRow.now {

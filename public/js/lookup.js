@@ -303,12 +303,14 @@ function createTable(type, container) {
                     activeLessons.forEach((lesson, i) => {
                         const target = isGrouped ? document.createElement('div') : cellContainer
 
-                        target.style.backgroundColor = randomColorFromString(
+                        const color = randomColorFromString(
                             settings.coloring[type]
                                 .replace('%name%', lesson.name)
                                 .replace('%teacher%', lesson.teacher)
                                 .replace('%class%', lesson.class)
                         )
+                        target.style.backgroundColor = color
+                        if (i === 0) cellContainer.style.setProperty('--inv', invertHsl(color))
 
                         if (isGrouped) {
                             target.className = 'lesson-group-entry'
@@ -917,20 +919,31 @@ function randomColorFromString(str) {
     return `hsl(${hue}, ${sat}%, 25%)`
 }
 
+function invertHsl(hsl) {
+    const m = hsl.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/)
+    if (!m) return "white"
+    return `hsl(${(Number(m[1]) + 180) % 360}, ${m[2]}%, ${100 - Number(m[3])}%)`
+}
+
 //
 //   main
 //
+function trackLookup() {
+    if (!settings.values.main) return
+    window.umami?.track?.("lookup", { type: settings.type, value: settings.values.main })
+}
+
 export async function setup(type, ignore = [false, false], searchable = true) {
     const table = document.getElementById('tableContainer')
     settings.type = type
     settings.table = table
     settings.isAdmin = !!window.IS_ADMIN
 
-    // get information from API
     await getSchoolData(type, ignore, searchable)
     await getWeekData(type, settings.values.week, settings.values.main)
 
     createTable(type, table)
+    trackLookup()
 
     setInterval(markNow, 30000)
 
@@ -952,5 +965,6 @@ export async function setup(type, ignore = [false, false], searchable = true) {
 
         await getWeekData(type, settings.values.week, settings.values.main)
         createTable(type, table)
+        trackLookup()
     })
 }

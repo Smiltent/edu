@@ -22,6 +22,12 @@
         <input type="submit" value="send specific test notification">
     </form>
 
+    <h2>announcement</h2>
+    <form action="/v2/admin/announcement" method="POST">
+        <input type="text" name="text" placeholder="announcement text (empty = hidden)" value="<%= announcement %>" maxlength="500">
+        <input type="submit" value="save announcement">
+    </form>
+
     <h2>subject remaps</h2>
     <p id="remapStatus" class="c-yellow"></p>
     <form id="remapForm">

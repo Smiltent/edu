@@ -3,7 +3,7 @@
 
 <div class="main flex-col">
     <h1><%= t("times.title") %></h1>
-    <% const groups = [{ label: t("times.weekdays"), days: "1,2,3,4", rows: times }, { label: t("times.friday"), days: "5", rows: timesWeekend }] %>
+    <% const groups = [{ label: t("times.weekdays"), days: "1,2,3,4", rows: times, break: ["11:30", "12:30"], breakAfter: 1 }, { label: t("times.friday"), days: "5", rows: timesWeekend, break: ["12:30", "13:00"], breakAfter: 2 }] %>
 
     <div class="timesGrid">
         <% groups.forEach((group) => { %>
@@ -15,6 +15,12 @@
                         <span class="timeIndex"><%= i + 1 %>.</span>
                         <span><%= row[0] %> - <%= row[1] %></span>
                     </div>
+                    <% if (i === group.breakAfter && group.break) { %>
+                        <div class="timeRow timeBreak" data-days="<%= group.days %>" data-start="<%= group.break[0] %>" data-end="<%= group.break[1] %>">
+                            <span class="timeIndex">–</span>
+                            <span><%= group.break[0] %> - <%= group.break[1] %> (<%= t("times.break") %>)</span>
+                        </div>
+                    <% } %>
                 <% }) %>
             </div>
         <% }) %>

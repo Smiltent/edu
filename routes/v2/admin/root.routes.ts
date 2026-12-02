@@ -1,8 +1,9 @@
 
 import { userAuth, requirePermission } from "@/middlewares/auth.middleware.ts"
-import { scraper } from "@/index.ts"
 import { broadcastScheduleNotify } from "@/services/notify.service.ts"
 import { countPushSubscriptions } from "@/services/push.service.ts"
+import Announcement from "@/models/Announcement.ts"
+import { scraper } from "@/index.ts"
 
 import { Router } from 'express'
 const router = Router()
@@ -61,6 +62,21 @@ router.post(`/sendSpecificTestNotification`, userAuth, requirePermission('admin'
         wsSent: result.wsSent,
         pushSubs: await countPushSubscriptions()
     })
+})
+
+router.post(`/announcement`, userAuth, requirePermission('admin'), async (req, res) => {
+    const text = String(req.body?.text ?? "").trim().slice(0, 500)
+
+    const existing = await Announcement.findOne()
+    if (existing) {
+        existing.text = text
+        existing.updatedAt = new Date()
+        await existing.save()
+    } else if (text) {
+        await Announcement.create({ text })
+    }
+
+    res.redirect('/admin')
 })
 
 export default router

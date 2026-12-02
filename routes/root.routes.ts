@@ -1,8 +1,9 @@
 
 import { SESSION_COOKIE, SESSION_TTL, destroySession } from "../services/session.service.ts"
+import { LANG_COOKIE, LANG_TTL, isLang } from "../util/i18n.ts"
+import { getAnnouncementText } from "../models/Announcement.ts"
 import { register, login } from "../services/auth.service.ts"
 import { userAuth } from "../middlewares/auth.middleware.ts"
-import { LANG_COOKIE, LANG_TTL, isLang } from "../util/i18n.ts"
 import { times, timesWeekend } from "../util/time.ts"
 import getClientIp from "../util/realip.ts"
 import rateLimit from "express-rate-limit"
@@ -47,9 +48,7 @@ router.post('/register', LOGIN_REGISTER_RATELIMIT, async (req, res) => {
     try {
         const { username, password, favoriteNumber } = req.body
 
-        // validate
         if (typeof password !== 'string' || typeof username !== 'string') return res.status(400).render("register", { dMsg: "no.", dType: "bad" } )
-
         if (username.length < 3 || username.length > 20) return res.status(400).render("register", { dMsg: "username must be between 3 and 20 characters", dType: "bad" } )
         if (username.match(/[^a-zA-Z0-9_]/)) return res.status(400).render("register", { dMsg: "username may only contain letters, numbers and underscores", dType: "bad" } )
 
@@ -71,7 +70,6 @@ router.get('/register', (req, res) => {
     res.render("register")
 })
 
-// ===========================================================
 router.post('/login', LOGIN_REGISTER_RATELIMIT, async (req, res) => {
     if (req.user) return res.redirect('/')
 
@@ -96,7 +94,6 @@ router.get('/login', (req, res) => {
     res.render("login")
 })
 
-// ===========================================================
 router.get('/logout', userAuth, async (req, res) => {
     const token = req.cookies?.[SESSION_COOKIE]
     if (token) await destroySession(token)
@@ -105,7 +102,6 @@ router.get('/logout', userAuth, async (req, res) => {
     res.redirect('/')
 })
 
-// ===========================================================
 router.get('/lang/:lang', (req, res) => {
     const lang = req.params.lang
 
@@ -118,12 +114,10 @@ router.get('/lang/:lang', (req, res) => {
         })
     }
 
-    // only ever bounce back somewhere on this site
     const back = String(req.query.back ?? '/')
     res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/')
 })
 
-// ===========================================================
 router.get('/class', (_, res) => {
     res.render("lookup/class")
 })
@@ -141,8 +135,8 @@ router.get('/times', (_, res) => {
     res.render("times", { times, timesWeekend })
 })
 
-router.get('/', (_, res) => {
-    res.render("index")
+router.get('/', async (_, res) => {
+    res.render("index", { announcement: await getAnnouncementText() })
 })
 
 router.get('/favicon.ico', (_, res) => {
