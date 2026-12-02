@@ -1,4 +1,5 @@
 {
+    "site.title": "schedule",
     "home": "home",
     "offline": "offline",
 
@@ -15,6 +16,8 @@
     "notify.enable": "enable notifications",
     "notify.disable": "disable notifications",
     "notify.connecting": "connecting...",
+    "notify.confirmEnable": "enable notifications for this schedule?",
+    "notify.confirmDisable": "disable notifications?",
     "day": "day",
 
     "times.title": "schedule times",

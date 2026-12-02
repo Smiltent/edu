@@ -17,6 +17,16 @@ button.addEventListener("click", async () => {
     table.style.transform = "scale(1)"
     table.style.transformOrigin = "top left"
 
+    const weekText = settings.elements.week?.selectedOptions?.[0]?.textContent ?? settings.values.week
+    const header = document.createElement("div")
+    const title = document.createElement("h1")
+    title.textContent = settings.values.main
+    
+    const week = document.createElement("p")
+    week.textContent = weekText
+    header.append(title, week)
+    table.prepend(header)
+
     await new Promise(requestAnimationFrame)
 
     const canvas = await window.html2canvas(table, {
@@ -24,6 +34,8 @@ button.addEventListener("click", async () => {
         useCORS: true,
         backgroundColor: null
     })
+
+    header.remove()
 
     table.style.width = ogStyles.width
     table.style.transform = ogStyles.transform

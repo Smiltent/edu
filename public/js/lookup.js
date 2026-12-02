@@ -120,8 +120,8 @@ async function getWeekData(type, week, getter) {
                 ...Object.values(byDay).flatMap(day => Object.keys(day).map(Number))
             )
 
-            Object.keys(byDay).sort().forEach(d => {
-                const dayLessons = byDay[d]
+            dayNames.forEach((name, d) => {
+                const dayLessons = byDay[d] ?? {}
                 const arr = []
 
                 for (let p = 1; p <= globalMaxPeriod; p++) {
@@ -163,8 +163,8 @@ async function getWeekData(type, week, getter) {
                     }
                 }
                 transformed[d] = {
-                    index: Number(d),
-                    day: dayNames[Number(d)] ?? d,
+                    index: d,
+                    day: name,
                     data: arr
                 }
             })

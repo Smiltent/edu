@@ -1,4 +1,5 @@
 {
+    "site.title": "stundu saraksts",
     "home": "sākums",
     "offline": "bezsaistē",
 
@@ -15,6 +16,8 @@
     "notify.enable": "ieslēgt paziņojumus",
     "notify.disable": "izslēgt paziņojumus",
     "notify.connecting": "savienojas...",
+    "notify.confirmEnable": "ieslēgt paziņojumus šim sarakstam?",
+    "notify.confirmDisable": "izslēgt paziņojumus?",
     "day": "diena",
 
     "times.title": "stundu laiki",

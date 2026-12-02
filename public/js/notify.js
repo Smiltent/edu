@@ -125,7 +125,14 @@ async function toggleNotifications() {
     const select = getMainSelect()
     if (!type || !select?.value) return
 
-    if (isActiveForCurrent()) {
+    const enabling = !isActiveForCurrent()
+    const confirmKey = enabling ? "notify.confirmEnable" : "notify.confirmDisable"
+    const fallback = enabling
+        ? "enable notifications for this schedule?"
+        : "disable notifications?"
+    if (!window.confirm(window.t?.(confirmKey) !== confirmKey ? window.t(confirmKey) : fallback)) return
+
+    if (!enabling) {
         await unsubscribePush()
         setSubscription(null)
         updateButton()

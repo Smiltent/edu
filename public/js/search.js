@@ -121,6 +121,15 @@ export function setup(element, placeholder = t("search.placeholder")) {
         input.select()
     })
 
+    input.addEventListener("pointerdown", () => {
+        if (document.activeElement !== input) return
+        if (isOpen()) {
+            close()
+        } else {
+            open()
+        }
+    })
+
     input.addEventListener("input", () => {
         if (!isOpen()) optionsDiv.classList.add("open")
         filter(input.value)
