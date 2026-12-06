@@ -8,6 +8,7 @@ export const settings = {
     type: null,
     table: null,
     weekData: null,
+    currentWeek: null,
     values: {
         week: null,
         main: null
@@ -70,6 +71,7 @@ async function getSchoolData(type, ignore, searchable) {
     const weeks = weeksData.data ?? []
     const mains = (mainData.data ?? []).filter(i => i && i !== "Koordinators")
 
+    settings.currentWeek = weeksData.currentWeek ?? null
     if (!ignore[0] && weeksData.currentWeek) settings.values.week = weeksData.currentWeek
 
     weeks.forEach(w => {
@@ -220,6 +222,7 @@ function createTable(type, container) {
     // insert lessons and days
     days.forEach((day, dayIndex) => {
         const row = document.createElement('tr')
+        row.dataset.day = day.index
 
         const dayCell = document.createElement('td')
         dayCell.classList.add('day')
@@ -870,6 +873,94 @@ function toMinutes(time) {
     return hour * 60 + minute
 }
 
+const isMobile = () => window.matchMedia('(max-width: 700px)').matches
+if (isMobile() && 'scrollRestoration' in history) history.scrollRestoration = 'manual'
+
+function scrollToToday() {
+    const container = settings.table
+    if (!isMobile() || !container) return
+
+    const now = rigaNow()
+    const thisWeek = settings.weekDates[settings.values.week] === now.monday
+        || (settings.currentWeek != null && String(settings.values.week) === String(settings.currentWeek))
+    if (!thisWeek) return
+
+    const row = container.querySelector(`tbody tr[data-day="${now.index}"]`)
+    if (!row || !row.previousElementSibling) return
+
+    const stickyTop = document.querySelector('.stickyTop')
+    if (!stickyTop) return
+
+    const placeholder = document.createElement('div')
+    placeholder.setAttribute('aria-hidden', 'true')
+    placeholder.style.height = `${stickyTop.offsetHeight}px`
+    stickyTop.before(placeholder)
+
+    const spacer = document.createElement('div')
+    spacer.setAttribute('aria-hidden', 'true')
+    container.after(spacer)
+
+    const body = document.body
+    body.classList.add('todayMode')
+    body.style.setProperty('--sticky-shift', '0px')
+
+    let jumped = false
+    let userScrolled = false
+    const onUserScroll = () => { userScrolled = true }
+    window.addEventListener('touchstart', onUserScroll, { once: true, passive: true })
+    window.addEventListener('wheel', onUserScroll, { once: true, passive: true })
+
+    const stopSticky = () => {
+        body.classList.remove('todayMode')
+        body.style.removeProperty('--sticky-shift')
+        placeholder.remove()
+    }
+
+    let shift = 0
+    let lastY = window.scrollY
+    const onScroll = () => {
+        const y = window.scrollY
+
+        if (jumped && y <= 0) {
+            stopSticky()
+            spacer.remove()
+            window.removeEventListener('scroll', onScroll)
+            return
+        }
+
+        if (userScrolled && body.classList.contains('todayMode')) {
+            const height = stickyTop.offsetHeight
+            shift = Math.min(height, Math.max(0, shift + (y - lastY)))
+
+            if (shift >= height) stopSticky()
+            else body.style.setProperty('--sticky-shift', `${shift}px`)
+        }
+
+        lastY = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    const jump = () => {
+        if (userScrolled || !body.classList.contains('todayMode')) return
+
+        const stickyBottom = stickyTop.getBoundingClientRect().bottom
+        const top = Math.max(0, Math.round(row.getBoundingClientRect().top + window.scrollY - stickyBottom))
+
+        spacer.style.height = '0px'
+        const missing = top + window.innerHeight - document.documentElement.scrollHeight
+        spacer.style.height = `${Math.max(0, Math.ceil(missing))}px`
+
+        window.scrollTo(0, top)
+        lastY = window.scrollY
+        jumped = top > 0
+    }
+
+    requestAnimationFrame(jump)
+    if (document.readyState !== 'complete') window.addEventListener('load', () => requestAnimationFrame(jump), { once: true })
+    document.fonts?.ready.then(() => requestAnimationFrame(jump))
+    setTimeout(jump, 300)
+}
+
 export function markNow() {
     const now = rigaNow()
     const thisWeek = settings.weekDates[settings.values.week] === now.monday
@@ -944,7 +1035,7 @@ export async function setup(type, ignore = [false, false], searchable = true) {
 
     createTable(type, table)
     trackLookup()
-
+    scrollToToday()
     setInterval(markNow, 30000)
 
     document.addEventListener("visibilitychange", () => {

@@ -686,4 +686,42 @@ body.offline .offlineOnly {
         min-height: 38px;
         margin: 2px;
     }
+
+    .stickyTop {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .stickyTop .header {
+        position: relative;
+        top: 0;
+        padding-bottom: 0.75rem;
+    }
+
+    .stickyTop .header .left {
+        position: static;
+    }
+
+    body.todayMode .stickyTop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        padding: 1rem 1rem 0.5rem;
+        background-color: var(--bg);
+        transform: translateY(calc(-1 * var(--sticky-shift, 0px)));
+        will-change: transform;
+    }
+}
+
+@media (min-width: 701px) {
+    .stickyTop {
+        display: contents;
+    }
+}
+
+.stickyTop > .header {
+    margin-bottom: -0.25rem;
 }
