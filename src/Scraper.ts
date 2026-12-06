@@ -1,13 +1,13 @@
 
-import { pLimit } from "@/util/pLimit.ts"
-import { hasChanges } from "@/util/diff.ts"
-import Schedule from "./Schedule.ts"
-import axios from "axios"
-import cache from "@/util/cache.ts"
-
-import RawScheduleData from "@/models/RawScheduleData.ts"
-import Week from "@/models/Week.ts"
 import { broadcastScheduleNotify } from "@/services/notify.service.ts"
+import RawScheduleData from "@/models/RawScheduleData.ts"
+import { syncCurrentWeekOverride } from "@/util/weeks.ts"
+import { hasChanges } from "@/util/diff.ts"
+import { pLimit } from "@/util/pLimit.ts"
+import Schedule from "./Schedule.ts"
+import cache from "@/util/cache.ts"
+import Week from "@/models/Week.ts"
+import axios from "axios"
 
 const createHeaders = (url: string) => ({
     "Referer": url,
@@ -56,7 +56,8 @@ export default class Scraper {
 
             if (!this.weeks?.timetables?.length) return console.warn("No weeks were returned, skipping this run...")
 
-            this.currentWeek = this.weeks.default_num
+            this.currentWeek = String(this.weeks.default_num)
+            await syncCurrentWeekOverride(this.currentWeek)
 
             await Week.bulkWrite(this.weeks.timetables.map((week: any) => ({
                 updateOne: {

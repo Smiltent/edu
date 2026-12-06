@@ -1,5 +1,6 @@
 
 import { userAuth, requirePermission } from "@/middlewares/auth.middleware.ts"
+import { getCurrentWeekDoc, setCurrentWeekOverride } from "@/util/weeks.ts"
 import { broadcastScheduleNotify } from "@/services/notify.service.ts"
 import { countPushSubscriptions } from "@/services/push.service.ts"
 import Announcement from "@/models/Announcement.ts"
@@ -27,8 +28,9 @@ router.post(`/refreshWeeks`, userAuth, requirePermission('admin'), (_req, res) =
 router.post(`/sendTestNotification`, userAuth, requirePermission('admin'), async (_req, res) => {
     console.warn("Manual test notification sent from panel")
 
+    const effectiveWeek = (await getCurrentWeekDoc())?.id ?? scraper.currentWeek
     const result = await broadcastScheduleNotify({
-        week: scraper.currentWeek,
+        week: effectiveWeek,
         type: "test",
         changes: [
             { day: "Pirmdiena", period: 1, from: "Subject A", to: "Subject B", class: "all", teachers: ["all"], classroom: "all" },
@@ -75,6 +77,13 @@ router.post(`/announcement`, userAuth, requirePermission('admin'), async (req, r
     } else if (text) {
         await Announcement.create({ text })
     }
+
+    res.redirect('/admin')
+})
+
+router.post(`/currentWeek`, userAuth, requirePermission('admin'), async (req, res) => {
+    const weekId = req.body?.clear ? "" : String(req.body?.weekId ?? "")
+    await setCurrentWeekOverride(weekId, scraper?.currentWeek ?? "0")
 
     res.redirect('/admin')
 })

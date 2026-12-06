@@ -28,6 +28,26 @@
         <input type="submit" value="save announcement">
     </form>
 
+    <h2>current week</h2>
+    <p>
+        edupage: <%= edupageWeek %> | active: <%= currentWeek %>
+        <% if (weekOverride?.weekId) { %>
+            <span class="c-yellow">(override until edupage changes from <%= weekOverride.edupageWeek || "unknown" %>)</span>
+        <% } %>
+    </p>
+    <form action="/v2/admin/currentWeek" method="POST">
+        <input type="text" name="weekId" list="weekOptions" placeholder="week id (empty = edupage)" value="<%= weekOverride?.weekId ?? '' %>">
+        <datalist id="weekOptions">
+            <% for (const w of weeks) { %>
+                <option value="<%= w.id %>"><%= w.id %> (<%= w.dateFrom %>)</option>
+            <% } %>
+        </datalist>
+        <input type="submit" value="save current week">
+        <% if (weekOverride?.weekId) { %>
+            <button type="submit" name="clear" value="1">clear</button>
+        <% } %>
+    </form>
+
     <h2>subject remaps</h2>
     <p id="remapStatus" class="c-yellow"></p>
     <form id="remapForm">
