@@ -1,6 +1,6 @@
 
 import { applyRemapToExistingLessons, invalidateSubjectRemapCache, normalizeRule } from '@/services/subjectRemap.service.ts'
-import { userAuth, requirePermission } from '@/middlewares/auth.middleware.ts'
+import { requireAdmin } from '@/middlewares/auth.middleware.ts'
 import SubjectRemap from '@/models/SubjectRemap.ts'
 import cache from '@/util/cache.ts'
 
@@ -34,7 +34,7 @@ function bodyToRule(body: any) {
     }
 }
 
-router.get('/', userAuth, requirePermission('admin'), async (_req, res) => {
+router.get('/', requireAdmin, async (_req, res) => {
     try {
         const rules = await SubjectRemap.find().sort({ updatedAt: -1 }).lean()
         return res.json({ success: true, rules })
@@ -44,7 +44,7 @@ router.get('/', userAuth, requirePermission('admin'), async (_req, res) => {
     }
 })
 
-router.post('/', userAuth, requirePermission('admin'), async (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
     try {
         const data = bodyToRule(req.body ?? {})
         if (!data.match.name || !data.toName) {
@@ -54,7 +54,7 @@ router.post('/', userAuth, requirePermission('admin'), async (req, res) => {
         const rule = await SubjectRemap.create({
             ...data,
             updatedAt: new Date(),
-            updatedBy: req.user._id
+            updatedBy: req.user!.sub
         })
 
         const applied = await applyRemapToExistingLessons(normalizeRule(rule.toObject()))
@@ -68,7 +68,7 @@ router.post('/', userAuth, requirePermission('admin'), async (req, res) => {
     }
 })
 
-router.patch('/:id', userAuth, requirePermission('admin'), async (req, res) => {
+router.patch('/:id', requireAdmin, async (req, res) => {
     const { id } = req.params
     if (!id) return res.status(400).json({ success: false, error: 'Missing id' })
 
@@ -95,7 +95,7 @@ router.patch('/:id', userAuth, requirePermission('admin'), async (req, res) => {
         existing.toName = data.toName
         existing.note = data.note
         existing.updatedAt = new Date()
-        existing.updatedBy = req.user._id
+        existing.updatedBy = req.user!.sub
         await existing.save()
 
         const applied = data.enabled
@@ -115,7 +115,7 @@ router.patch('/:id', userAuth, requirePermission('admin'), async (req, res) => {
 /**
  * DELETE /v2/admin/subjectRemaps/:id
  */
-router.delete('/:id', userAuth, requirePermission('admin'), async (req, res) => {
+router.delete('/:id', requireAdmin, async (req, res) => {
     const { id } = req.params
     if (!id) return res.status(400).json({ success: false, error: 'Missing id' })
 

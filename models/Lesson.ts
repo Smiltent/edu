@@ -23,15 +23,12 @@ const LessonSchema = new Schema({
     class: [{ type: String, required: true }],
     group: [{ type: String, required: true }],
     teachers: [{ type: String, required: true }],
-
-    // soft-deleted when a period disappears from Edupage; keeps change history for the UI
     removed: { type: Boolean, default: false },
 
-    // when set, live fields stay as the admin set them; scraper only updates source
     adminOverride: {
         active: { type: Boolean, default: false },
         modifiedAt: { type: Date },
-        modifiedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        modifiedBy: { type: String },
         source: { type: LessonSourceSchema }
     },
 
@@ -41,7 +38,7 @@ const LessonSchema = new Schema({
         type: { type: String, required: true },
         from: { type: Schema.Types.Mixed },
         to: { type: Schema.Types.Mixed },
-        by: { type: String } // "admin" when changed by a site admin
+        by: { type: String }
     }]
 })
 

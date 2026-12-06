@@ -1,5 +1,5 @@
 
-import { userAuth, requirePermission } from "@/middlewares/auth.middleware.ts"
+import { requireAdmin } from "@/middlewares/auth.middleware.ts"
 import { getCurrentWeekDoc, setCurrentWeekOverride } from "@/util/weeks.ts"
 import { broadcastScheduleNotify } from "@/services/notify.service.ts"
 import { countPushSubscriptions } from "@/services/push.service.ts"
@@ -9,7 +9,7 @@ import { scraper } from "@/index.ts"
 import { Router } from 'express'
 const router = Router()
 
-router.post(`/refreshDatabase`, userAuth, requirePermission('admin'), (_req, res) => {
+router.post(`/refreshDatabase`, requireAdmin, (_req, res) => {
     console.warn("Manual database refresh from panel")
 
     scraper.reparseAllWeeksInDatabase()
@@ -17,7 +17,7 @@ router.post(`/refreshDatabase`, userAuth, requirePermission('admin'), (_req, res
     res.redirect('/admin')
 })
 
-router.post(`/refreshWeeks`, userAuth, requirePermission('admin'), (_req, res) => {
+router.post(`/refreshWeeks`, requireAdmin, (_req, res) => {
     console.warn("Manual week refresh from panel")
 
     scraper.storeAllWeeksToDatabase()
@@ -25,7 +25,7 @@ router.post(`/refreshWeeks`, userAuth, requirePermission('admin'), (_req, res) =
     res.redirect('/admin')
 })
 
-router.post(`/sendTestNotification`, userAuth, requirePermission('admin'), async (_req, res) => {
+router.post(`/sendTestNotification`, requireAdmin, async (_req, res) => {
     console.warn("Manual test notification sent from panel")
 
     const effectiveWeek = (await getCurrentWeekDoc())?.id ?? scraper.currentWeek
@@ -46,7 +46,7 @@ router.post(`/sendTestNotification`, userAuth, requirePermission('admin'), async
     })
 })
 
-router.post(`/sendSpecificTestNotification`, userAuth, requirePermission('admin'), async (req, res) => {
+router.post(`/sendSpecificTestNotification`, requireAdmin, async (req, res) => {
     const { week, clazz, type } = req.body
     console.warn("Manual test notification sent from panel")
 
@@ -66,7 +66,7 @@ router.post(`/sendSpecificTestNotification`, userAuth, requirePermission('admin'
     })
 })
 
-router.post(`/announcement`, userAuth, requirePermission('admin'), async (req, res) => {
+router.post(`/announcement`, requireAdmin, async (req, res) => {
     const text = String(req.body?.text ?? "").trim().slice(0, 500)
 
     const existing = await Announcement.findOne()
@@ -81,7 +81,7 @@ router.post(`/announcement`, userAuth, requirePermission('admin'), async (req, r
     res.redirect('/admin')
 })
 
-router.post(`/currentWeek`, userAuth, requirePermission('admin'), async (req, res) => {
+router.post(`/currentWeek`, requireAdmin, async (req, res) => {
     const weekId = req.body?.clear ? "" : String(req.body?.weekId ?? "")
     await setCurrentWeekOverride(weekId, scraper?.currentWeek ?? "0")
 

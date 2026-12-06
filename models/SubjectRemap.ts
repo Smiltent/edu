@@ -15,7 +15,7 @@ const SubjectRemapSchema = new Schema({
     note: { type: String, default: '' },
 
     updatedAt: { type: Date, default: Date.now },
-    updatedBy: { type: Schema.Types.ObjectId, ref: 'User' }
+    updatedBy: { type: String }
 })
 
 SubjectRemapSchema.index({ 'match.name': 1, enabled: 1 })

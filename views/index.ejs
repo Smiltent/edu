@@ -14,7 +14,7 @@
     <a href="/times"><%= t("times.title") %></a>
 </div>
 
-<% if (typeof user !== 'undefined' && user && typeof user.permissions !== 'undefined' && user.permissions && user.permissions.includes("admin")) { %>
+<% if (typeof user !== 'undefined' && user && user.loggedIn) { %>
     <div class="main flex-col">
         <h2>special</h2>
         <a href="/admin">goto admin panel</a>

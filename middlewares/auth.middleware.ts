@@ -1,28 +1,13 @@
 
 import type { Request, Response, NextFunction } from "express"
+import type { SessionUser } from "@/services/session.service.ts"
 
 declare global {
     namespace Express {
         interface Request {
-            user?: any
+            user?: SessionUser
         }
     }
-}
-
-interface AuthRequest extends Request {
-    user?: any
-}
-
-/**
- * The session is already resolved by root.middleware, this only gates the route
- */
-function userAuth(req: AuthRequest, res: Response, next: NextFunction) {
-    if (!req.user) {
-        if (wantsJson(req)) return res.status(401).json({ success: false, error: 'Unauthorized' })
-        return res.status(401).render("error")
-    }
-
-    return next()
 }
 
 function wantsJson(req: Request) {
@@ -31,27 +16,15 @@ function wantsJson(req: Request) {
 }
 
 /**
- * Check if a user has valid permissions, continue if they match
- * @param permissions permissions, might require multiple?
- * @returns if they can continue
+ * The session is already resolved by root.middleware; any authenticated Pocket ID user is an admin.
  */
-function requirePermission(...permissions: string[]) {
-    return (req: AuthRequest, res: Response, next: NextFunction) => {
-        if (!req.user) {
-            if (wantsJson(req)) return res.status(401).json({ success: false, error: 'Unauthorized' })
-            return res.status(401).render("error")
-        }
-
-        const userPermissions = new Set(req.user.permissions)
-
-        const hasPerm = permissions.some(p => userPermissions.has(p))
-        if (!hasPerm) {
-            if (wantsJson(req)) return res.status(403).json({ success: false, error: 'Forbidden' })
-            return res.status(403).render("error")
-        }
-
-        return next()
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+    if (!req.user) {
+        if (wantsJson(req)) return res.status(401).json({ success: false, error: 'Unauthorized' })
+        return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`)
     }
+
+    return next()
 }
 
-export { userAuth, requirePermission }
+export { requireAdmin }

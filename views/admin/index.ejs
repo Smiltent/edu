@@ -3,6 +3,7 @@
 
 <div class="main flex-col">
     <h1>manage</h1>
+    <p>signed in as <%= user.name %> (<a href="/logout">logout</a>)</p>
     <p>web push: <%= pushReady ? "enabled" : "disabled (missing VAPID keys)" %></p>
     <p>push subscriptions: <span id="pushSubs"><%= pushSubs %></span></p>
     <p id="notifyStatus" class="c-yellow"></p>

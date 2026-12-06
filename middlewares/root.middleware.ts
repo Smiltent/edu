@@ -32,20 +32,13 @@ async function root(req: AuthRequest, res: Response, next: NextFunction) {
                 res.clearCookie(SESSION_COOKIE)
             } else {
                 const user = session.user
-                const roles = user.roles ?? []
 
-                req.user = {
-                    ...user,
-                    permissions: roles.flatMap((r: any) => r.permissions)
-                }
-
+                req.user = user
                 res.locals.user = {
-                    id: user._id,
-                    name: user.username,
-                    roles: roles.map((r: any) => r.name),
-                    permissions: req.user.permissions,
-                    loggedIn: true,
-                    favoriteNumber: user.favoriteNumber
+                    sub: user.sub,
+                    name: user.name,
+                    email: user.email,
+                    loggedIn: true
                 }
 
                 // sliding expiry - only once the session is past half it's lifetime

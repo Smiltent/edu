@@ -1,6 +1,6 @@
 
-import migrations from "@/util/migrations.ts"
 import mongoose from "mongoose"
+import process from "node:process"
 
 export default class Database {
     public ready: Promise<void>
@@ -15,7 +15,6 @@ export default class Database {
             await mongoose.connect(uri, {
                 maxPoolSize: 20
             })
-            await migrations()
 
             console.info("Connected to Database!")
         } catch (err) {

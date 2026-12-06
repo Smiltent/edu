@@ -1,4 +1,4 @@
-import { userAuth, requirePermission } from "@/middlewares/auth.middleware.ts"
+import { requireAdmin } from "@/middlewares/auth.middleware.ts"
 import Lesson from "@/models/Lesson.ts"
 import cache from "@/util/cache.ts"
 
@@ -28,7 +28,7 @@ function teachersEqual(a: any, b: any) {
  * PATCH /v2/admin/lessons/:id
  * Manually override lesson fields. Survives scrape/reparse until cleared.
  */
-router.patch('/:id', userAuth, requirePermission('admin'), async (req, res) => {
+router.patch('/:id', requireAdmin, async (req, res) => {
     const { id } = req.params
     if (!id) return res.status(400).json({ success: false, error: 'Missing lesson id' })
 
@@ -107,7 +107,7 @@ router.patch('/:id', userAuth, requirePermission('admin'), async (req, res) => {
 
         set['adminOverride.active'] = true
         set['adminOverride.modifiedAt'] = now
-        set['adminOverride.modifiedBy'] = req.user._id
+        set['adminOverride.modifiedBy'] = req.user!.sub
 
         const update: any = { $set: set }
         if (changes.length) update.$push = { changes: { $each: changes } }
@@ -126,7 +126,7 @@ router.patch('/:id', userAuth, requirePermission('admin'), async (req, res) => {
  * DELETE /v2/admin/lessons/:id/override
  * Restore Edupage source values and clear the site-admin override.
  */
-router.delete('/:id/override', userAuth, requirePermission('admin'), async (req, res) => {
+router.delete('/:id/override', requireAdmin, async (req, res) => {
     const { id } = req.params
     if (!id) return res.status(400).json({ success: false, error: 'Missing lesson id' })
 

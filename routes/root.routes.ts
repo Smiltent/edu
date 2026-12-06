@@ -1,100 +1,111 @@
 
-import { SESSION_COOKIE, SESSION_TTL, destroySession } from "../services/session.service.ts"
+import { SESSION_COOKIE, SESSION_TTL, createSession, destroySession } from "../services/session.service.ts"
+import { createAuthUrl, exchangeCode, isAllowedAdmin, isPocketIdConfigured, statesEqual } from "../services/pocketid.service.ts"
 import { LANG_COOKIE, LANG_TTL, isLang } from "../util/i18n.ts"
 import { getAnnouncementText } from "../models/Announcement.ts"
-import { register, login } from "../services/auth.service.ts"
-import { userAuth } from "../middlewares/auth.middleware.ts"
 import { times, timesWeekend } from "../util/time.ts"
 import getClientIp from "../util/realip.ts"
-import rateLimit from "express-rate-limit"
 
-import { Router } from 'express'
+import { Router, type Request } from 'express'
 import process from "node:process"
 import path from "node:path"
 
 const router = Router()
 
 const PUBLIC = path.join(import.meta.dirname!, '..', 'public')
+const OIDC_COOKIE = "oidc_state"
+const IS_PROD = process.env.NODE_ENV === 'prod' || process.env.ENV === 'prod'
 
-const COOKIE = {
+const SESSION_COOKIE_OPTS = {
     httpOnly: true,
-    secure: process.env.ENV === 'prod',
-    sameSite: 'strict' as const,
+    secure: IS_PROD,
+    sameSite: 'lax' as const,
     maxAge: SESSION_TTL
 }
 
-const LOGIN_REGISTER_RATELIMIT = rateLimit({
-    windowMs: 20 * 60 * 1000, // 20 minlog
-    limit: 10,
-    handler: (req, res) => {
-        switch (req.path) {
-            case '/login':
-                return res.status(429).render("login", { dMsg: "you are being ratelimited", dType: "bad" } )
+const OIDC_COOKIE_OPTS = {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: 'lax' as const,
+    maxAge: 10 * 60 * 1000
+}
 
-            case '/register':
-                return res.status(429).render("register", { dMsg: "you are being ratelimited", dType: "bad" } )
+function safeReturnTo(value: unknown, fallback = '/admin') {
+    const str = String(value ?? '')
+    return str.startsWith('/') && !str.startsWith('//') ? str : fallback
+}
 
-            default:
-                return res.status(429).json({ error: "You are being ratelimited. Try again later!"})
-        }
-    }
-})
+function getRedirectUri(req: Request) {
+    return process.env.POCKETID_REDIRECT_URI?.trim() || `${req.protocol}://${req.get('host')}/auth/callback`
+}
 
 // ===========================================================
-router.post('/register', LOGIN_REGISTER_RATELIMIT, async (req, res) => {
-    if (process.env.REGISTER == "false") return res.status(400).render("register", { dMsg: "registering is disabled", dType: "bad" } )
-    if (req.user) return res.redirect('/')
+router.get('/login', async (req, res) => {
+    const next = safeReturnTo(req.query.next)
+    if (req.user) return res.redirect(next)
+
+    if (!isPocketIdConfigured()) {
+        console.error("Pocket ID is not configured (missing POCKETID_URL or POCKETID_CLIENT_ID)")
+        return res.status(503).render("error")
+    }
 
     try {
-        const { username, password, favoriteNumber } = req.body
-
-        if (typeof password !== 'string' || typeof username !== 'string') return res.status(400).render("register", { dMsg: "no.", dType: "bad" } )
-        if (username.length < 3 || username.length > 20) return res.status(400).render("register", { dMsg: "username must be between 3 and 20 characters", dType: "bad" } )
-        if (username.match(/[^a-zA-Z0-9_]/)) return res.status(400).render("register", { dMsg: "username may only contain letters, numbers and underscores", dType: "bad" } )
-
-        const number = Number(favoriteNumber)
-        if (favoriteNumber === undefined || favoriteNumber === "" || isNaN(number) || number < 0 || number > 100) return res.status(400).render("register", { dMsg: "favorite number must be a number between 0 and 100", dType: "bad" } )
-
-        if (password.length < 6 || password.length > 64) return res.status(400).render("register", { dMsg: "password must be between 6 and 64 characters", dType: "bad" } )
-
-        await register(username, password, number)
-
-        res.render("login", { dMsg: "you have registered. please log in!", dType: "good"} )
-    } catch (err: any) {
-        res.status(400).render("register", { dMsg: err.message, dType: "bad" } )
+        const { url, state, codeVerifier } = await createAuthUrl(getRedirectUri(req))
+        res.cookie(OIDC_COOKIE, JSON.stringify({ state, codeVerifier, next }), OIDC_COOKIE_OPTS)
+        return res.redirect(url)
+    } catch (err) {
+        console.error(`Failed to start Pocket ID login: ${err}`)
+        return res.status(500).render("error")
     }
 })
 
-router.get('/register', (req, res) => {
-    if (req.user) return res.redirect('/')
-    res.render("register")
-})
+router.get('/auth/callback', async (req, res) => {
+    const rawCookie = req.cookies?.[OIDC_COOKIE]
+    res.clearCookie(OIDC_COOKIE)
 
-router.post('/login', LOGIN_REGISTER_RATELIMIT, async (req, res) => {
-    if (req.user) return res.redirect('/')
+    if (req.query.error) {
+        console.warn(`Pocket ID login denied: ${req.query.error}`)
+        return res.status(401).render("error")
+    }
+
+    const code = String(req.query.code ?? "")
+    const state = String(req.query.state ?? "")
+    if (!code || !state || !rawCookie) {
+        return res.status(400).render("error")
+    }
+
+    let saved: { state?: string; codeVerifier?: string; next?: string }
+    try {
+        saved = JSON.parse(rawCookie)
+    } catch {
+        return res.status(400).render("error")
+    }
+
+    if (!saved.state || !saved.codeVerifier || !statesEqual(state, saved.state)) {
+        return res.status(400).render("error")
+    }
 
     try {
-        const { username, password } = req.body
-        if (typeof password !== 'string' || typeof username !== 'string') return res.status(400).render("login", { dMsg: "no.", dType: "bad" } )
+        const user = await exchangeCode(code, saved.codeVerifier, getRedirectUri(req))
+        if (!isAllowedAdmin(user)) {
+            console.warn(`Pocket ID user ${user.name} (${user.sub}) is not in required admin group`)
+            return res.status(403).render("error")
+        }
 
-        const token = await login(username, password, {
+        const token = await createSession(user, {
             userAgent: req.get("user-agent") ?? "unknown",
             ip: String(getClientIp(req) ?? "unknown")
         })
 
-        res.cookie(SESSION_COOKIE, token, COOKIE)
-        res.redirect('/')
-    } catch (err: any) {
-        res.status(400).render("login", { dMsg: err.message, dType: "bad" } )
+        res.cookie(SESSION_COOKIE, token, SESSION_COOKIE_OPTS)
+        return res.redirect(safeReturnTo(saved.next))
+    } catch (err) {
+        console.error(`Pocket ID callback failed: ${err}`)
+        return res.status(500).render("error")
     }
 })
 
-router.get('/login', (req, res) => {
-    if (req.user) return res.redirect('/')
-    res.render("login")
-})
-
-router.get('/logout', userAuth, async (req, res) => {
+router.get('/logout', async (req, res) => {
     const token = req.cookies?.[SESSION_COOKIE]
     if (token) await destroySession(token)
 
@@ -108,14 +119,13 @@ router.get('/lang/:lang', (req, res) => {
     if (isLang(lang)) {
         res.cookie(LANG_COOKIE, lang, {
             httpOnly: false,
-            secure: process.env.ENV === 'prod',
+            secure: IS_PROD,
             sameSite: 'lax' as const,
             maxAge: LANG_TTL
         })
     }
 
-    const back = String(req.query.back ?? '/')
-    res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/')
+    res.redirect(safeReturnTo(req.query.back, '/'))
 })
 
 router.get('/class', (_, res) => {
