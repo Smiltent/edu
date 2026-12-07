@@ -292,12 +292,6 @@ function createTable(type, container) {
                         cellContainer.appendChild(body)
                     }
                 } else {
-                    if (activeLessons[0].start && activeLessons[0].end) {
-                        cellContainer.dataset.day = day.index
-                        cellContainer.dataset.start = activeLessons[0].start
-                        cellContainer.dataset.end = activeLessons[0].end
-                    }
-
                     if (isGrouped) {
                         cellContainer.style.overflow = 'hidden'
                         cellContainer.style.padding = '0'
@@ -313,7 +307,6 @@ function createTable(type, container) {
                                 .replace('%class%', lesson.class)
                         )
                         target.style.backgroundColor = color
-                        if (i === 0) cellContainer.style.setProperty('--inv', invertHsl(color))
 
                         if (isGrouped) {
                             target.className = 'lesson-group-entry'
@@ -415,8 +408,6 @@ function createTable(type, container) {
 
     table.appendChild(tbody)
     container.appendChild(table)
-
-    markNow()
 }
 
 function setWeekOptions(element, data, primary = null) {
@@ -839,17 +830,14 @@ function openAdminEditModal(lesson) {
 }
 
 //
-//   now
+//   today
 //
 const riga = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Riga",
     weekday: "short",
     year: "numeric",
     month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
+    day: "2-digit"
 })
 
 const RIGA_DAYS = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }
@@ -863,14 +851,8 @@ function rigaNow() {
 
     return {
         index,
-        monday: new Date(today - index * 86400000).toISOString().slice(0, 10),
-        minutes: Number(parts.hour) * 60 + Number(parts.minute)
+        monday: new Date(today - index * 86400000).toISOString().slice(0, 10)
     }
-}
-
-function toMinutes(time) {
-    const [hour, minute] = time.split(":").map(Number)
-    return hour * 60 + minute
 }
 
 const isMobile = () => window.matchMedia('(max-width: 700px)').matches
@@ -961,34 +943,6 @@ function scrollToToday() {
     setTimeout(jump, 300)
 }
 
-export function markNow() {
-    const now = rigaNow()
-    const thisWeek = settings.weekDates[settings.values.week] === now.monday
-
-    let current = null
-    let next = null
-    let nextStart = Infinity
-
-    document.querySelectorAll('.lesson-cell[data-start]').forEach(cell => {
-        cell.classList.remove('now', 'next')
-
-        if (!thisWeek || Number(cell.dataset.day) !== now.index) return
-
-        const start = toMinutes(cell.dataset.start)
-        const end = toMinutes(cell.dataset.end)
-
-        if (now.minutes >= start && now.minutes < end) {
-            current = cell
-        } else if (now.minutes < start && start < nextStart) {
-            nextStart = start
-            next = cell
-        }
-    })
-
-    if (current) current.classList.add('now')
-    else if (next) next.classList.add('next')
-}
-
 //
 //   helper
 //
@@ -1008,12 +962,6 @@ function randomColorFromString(str) {
     const sat = 50 + (hash % 30)
 
     return `hsl(${hue}, ${sat}%, 25%)`
-}
-
-function invertHsl(hsl) {
-    const m = hsl.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/)
-    if (!m) return "white"
-    return `hsl(${(Number(m[1]) + 180) % 360}, ${m[2]}%, ${100 - Number(m[3])}%)`
 }
 
 //
@@ -1036,11 +984,6 @@ export async function setup(type, ignore = [false, false], searchable = true) {
     createTable(type, table)
     trackLookup()
     scrollToToday()
-    setInterval(markNow, 30000)
-
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) markNow()
-    })
 
     settings.elements.week.addEventListener('change', async (e) => {
         settings.values.week = e.target.value

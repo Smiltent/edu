@@ -393,32 +393,6 @@ form, select{
     line-height: 1;
 }
 
-.lesson-cell.now {
-    outline: 1px solid var(--inv, var(--green));
-    outline-offset: -1px;
-}
-
-.lesson-cell.next {
-    outline: 2px solid color-mix(in srgb, var(--green) 70%, #8b9488);
-    outline-offset: -1px;
-    box-shadow: 0 0 0.3rem color-mix(in srgb, var(--green) 22%, transparent);
-}
-
-.lesson-cell.next {
-    animation: lesson-next-glow 1.4s ease-in-out infinite;
-}
-
-@keyframes lesson-next-glow {
-    0%, 100% {
-        box-shadow: 0 0 0.15rem color-mix(in srgb, var(--green) 14%, transparent);
-        outline-color: color-mix(in srgb, var(--green) 55%, #8b9488);
-    }
-    50% {
-        box-shadow: 0 0 0.35rem color-mix(in srgb, var(--green) 28%, transparent);
-        outline-color: color-mix(in srgb, var(--green) 75%, #8b9488);
-    }
-}
-
 .offlineOnly {
     display: none;
 }
