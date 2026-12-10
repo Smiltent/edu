@@ -14,6 +14,11 @@
     --orange: #ef9f76;
     --green: #a6da95;
     --red: #ed8796;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
 }
 
 * {
@@ -26,6 +31,22 @@
 body {
     background-color: var(--bg);
     padding: 1rem;
+    padding-top: calc(1rem + var(--safe-top));
+    padding-right: calc(1rem + var(--safe-right));
+    padding-bottom: calc(1rem + var(--safe-bottom));
+    padding-left: calc(1rem + var(--safe-left));
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--safe-top);
+    background-color: var(--bg);
+    z-index: 999;
+    pointer-events: none;
 }
 
 /* =========== COMMON TAGS =========== */
@@ -77,11 +98,11 @@ a, a:visited {
 }
 
 .header .left {
-    left: 1rem;
+    left: calc(1rem + var(--safe-left));
 }
 
 .header .right {
-    right: 1rem;
+    right: calc(1rem + var(--safe-right));
 }
 
 /* =========== MAIN =========== */
@@ -316,6 +337,8 @@ form, select{
     align-items: center;
     justify-content: center;
     padding: 1rem;
+    padding-top: calc(1rem + var(--safe-top));
+    padding-bottom: calc(1rem + var(--safe-bottom));
     background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
 
@@ -683,7 +706,7 @@ body.offline .offlineOnly {
         left: 0;
         right: 0;
         z-index: 20;
-        padding: 1rem 1rem 0.5rem;
+        padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) 0.5rem calc(1rem + var(--safe-left));
         background-color: var(--bg);
         transform: translateY(calc(-1 * var(--sticky-shift, 0px)));
         will-change: transform;
